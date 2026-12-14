@@ -1,0 +1,186 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mi Lista de Compras</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;padding:25px;
+  font-family:Arial,sans-serif;
+  background:linear-gradient(135deg,#dff7ed,#e5e9ff);
+  color:#243b35;
+}
+.app{
+  max-width:650px;margin:25px auto;
+  background:white;padding:28px;
+  border-radius:25px;
+  box-shadow:0 12px 40px #385b5030;
+}
+h1{margin:0;font-size:30px}
+.sub{color:#82938c;margin:8px 0 25px}
+.form{display:flex;gap:8px;flex-wrap:wrap}
+input{
+  padding:13px;border:1px solid #dce7e2;
+  border-radius:12px;font-size:15px;min-width:0;
+}
+#producto{flex:1}
+#precio{width:115px}
+button{
+  border:0;border-radius:12px;padding:13px 17px;
+  cursor:pointer;font-weight:bold;
+}
+.agregar{background:#23b889;color:white}
+.lista{margin-top:22px}
+.item{
+  display:flex;align-items:center;gap:10px;
+  padding:14px;margin:9px 0;
+  background:#f5faf7;border-radius:14px;
+}
+.item.comprado .nombre{
+  text-decoration:line-through;color:#9aa9a2;
+}
+.item input[type=checkbox]{width:19px;height:19px;accent-color:#20b486}
+.nombre{flex:1;overflow-wrap:anywhere}
+.precio{font-weight:bold;color:#269b75}
+.eliminar{background:#ffe8e8;color:#d34b4b;padding:9px 12px}
+.resumen{
+  margin-top:22px;padding:18px;
+  background:#eaf8f2;border-radius:16px;
+  display:flex;justify-content:space-between;gap:10px;
+}
+.acciones{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.compartir{background:#287be5;color:white}
+.limpiar{background:#f0f2f3;color:#59636a}
+.vacio{text-align:center;color:#9baaa3;padding:25px}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>🛒 Mi lista de compras</h1>
+  <p class="sub">Organizá tus compras de forma fácil y linda ✨</p>
+
+  <div class="form">
+    <input id="producto" placeholder="¿Qué necesitás comprar?">
+    <input id="precio" type="number" min="0" step="0.01" placeholder="Precio $">
+    <button class="agregar" onclick="agregar()">+ Agregar</button>
+  </div>
+
+  <div class="lista" id="lista"></div>
+
+  <div class="resumen">
+    <span>🧾 Total de la lista</span>
+    <strong id="total">$0</strong>
+  </div>
+
+  <div class="acciones">
+    <button class="compartir" onclick="compartir()">📋 Compartir lista</button>
+    <button class="limpiar" onclick="limpiar()">🗑️ Vaciar lista</button>
+  </div>
+</div>
+
+<script>
+let productos = JSON.parse(localStorage.getItem("misCompras") || "[]");
+
+function guardar(){
+  localStorage.setItem("misCompras",JSON.stringify(productos));
+  mostrar();
+}
+
+function agregar(){
+  const nombre=document.getElementById("producto").value.trim();
+  const precio=Number(document.getElementById("precio").value)||0;
+
+  if(!nombre){
+    alert("Escribí un producto primero.");
+    return;
+  }
+
+  productos.push({nombre,precio,comprado:false});
+  document.getElementById("producto").value="";
+  document.getElementById("precio").value="";
+  guardar();
+}
+
+function marcar(i){
+  productos[i].comprado=!productos[i].comprado;
+  guardar();
+}
+
+function eliminar(i){
+  productos.splice(i,1);
+  guardar();
+}
+
+function limpiar(){
+  if(confirm("¿Querés vaciar toda la lista?")){
+    productos=[];
+    guardar();
+  }
+}
+
+function mostrar(){
+  const lista=document.getElementById("lista");
+  lista.innerHTML="";
+
+  if(productos.length===0){
+    lista.innerHTML='<div class="vacio">¡Tu lista está vacía! 🌷<br>Agregá tu primer producto.</div>';
+  }
+
+  productos.forEach((p,i)=>{
+    const div=document.createElement("div");
+    div.className="item"+(p.comprado?" comprado":"");
+
+    const check=document.createElement("input");
+    check.type="checkbox";
+    check.checked=p.comprado;
+    check.addEventListener("change",()=>marcar(i));
+
+    const nombre=document.createElement("span");
+    nombre.className="nombre";
+    nombre.textContent=p.nombre;
+
+    const precio=document.createElement("span");
+    precio.className="precio";
+    precio.textContent=p.precio>0?"$"+p.precio.toLocaleString("es-AR"):"";
+
+    const borrar=document.createElement("button");
+    borrar.className="eliminar";
+    borrar.textContent="✕";
+    borrar.addEventListener("click",()=>eliminar(i));
+
+    div.append(check,nombre,precio,borrar);
+    lista.appendChild(div);
+  });
+
+  const total=productos.reduce((s,p)=>s+p.precio,0);
+  document.getElementById("total").textContent=
+    "$"+total.toLocaleString("es-AR");
+}
+
+async function compartir(){
+  let texto="🛒 MI LISTA DE COMPRAS\n\n";
+  productos.forEach(p=>{
+    texto+=(p.comprado?"☑️ ":"⬜ ")+p.nombre+
+    (p.precio>0?" - $"+p.precio:"")+"\n";
+  });
+  texto+="\nTotal: "+document.getElementById("total").textContent;
+
+  try{
+    await navigator.clipboard.writeText(texto);
+    alert("¡Lista copiada! Ya podés pegarla y compartirla.");
+  }catch(e){
+    prompt("Copiá tu lista:",texto);
+  }
+}
+
+document.getElementById("producto").addEventListener("keydown",e=>{
+  if(e.key==="Enter")agregar();
+});
+
+mostrar();
+</script>
+</body>
+</html>
